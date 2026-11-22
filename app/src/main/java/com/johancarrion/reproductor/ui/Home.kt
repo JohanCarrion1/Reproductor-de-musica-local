@@ -3,6 +3,7 @@ package com.johancarrion.reproductor.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -93,7 +94,17 @@ fun HomeScreen() {
     val unknownArtist = tr("Artista desconocido", "Unknown artist")
     val unknownAlbum = tr("Álbum desconocido", "Unknown album")
 
-    Column(Modifier.fillMaxSize().background(p.bg).statusBarsPadding()) {
+    Column(
+        Modifier.fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to p.accent.copy(alpha = if (p.dark) 0.16f else 0.12f),
+                    0.32f to p.bg,
+                    1f to p.bg
+                )
+            )
+            .statusBarsPadding()
+    ) {
         // Cabecera
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -102,11 +113,14 @@ fun HomeScreen() {
             Icon(
                 painter = painterResource(R.drawable.ic_note_logo),
                 contentDescription = null,
-                tint = p.text,
-                modifier = Modifier.size(38.dp)
+                tint = p.accent,
+                modifier = Modifier.size(34.dp)
             )
             Spacer(Modifier.width(10.dp))
-            Text(tr("Música", "Music"), color = p.text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(
+                tr("Música", "Music"), color = p.text, fontSize = 26.sp,
+                fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp
+            )
             Spacer(Modifier.weight(1f))
             HeaderIcon(Icons.Rounded.Search) { ui.push(Route.Search) }
             HeaderIcon(Icons.AutoMirrored.Rounded.Sort) { showSort = true }
@@ -115,8 +129,8 @@ fun HomeScreen() {
 
         // Pestañas
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TAB_NAMES.forEachIndexed { i, (es, en) ->
@@ -129,7 +143,8 @@ fun HomeScreen() {
                         ) { tab = i }
                         if (i == 0) {
                             Spacer(Modifier.width(10.dp))
-                            Box(Modifier.width(1.dp).height(28.dp).background(p.muted.copy(alpha = 0.5f)))
+                            Box(Modifier.width(1.dp).height(18.dp).background(p.muted.copy(alpha = 0.35f)))
+                            Spacer(Modifier.width(6.dp))
                         }
                     }
                 }
@@ -245,8 +260,8 @@ fun HomeScreen() {
 
 @Composable
 private fun HeaderIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = pal().text, modifier = Modifier.size(28.dp))
+    Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = pal().text.copy(alpha = 0.85f), modifier = Modifier.size(24.dp))
     }
 }
 
@@ -258,16 +273,29 @@ private fun TabChip(
     onClick: () -> Unit
 ) {
     val p = pal()
-    Row(
-        Modifier.clip(RoundedCornerShape(50)).background(if (selected) p.accent else p.chip)
-            .clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val color by androidx.compose.animation.animateColorAsState(
+        if (selected) p.text else p.muted, label = "tabColor"
+    )
+    Column(
+        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (icon != null) {
-            Icon(icon, null, tint = if (selected) Color.White else p.muted, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text, color = color, fontSize = 17.sp, maxLines = 1,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+            )
         }
-        Text(text, color = if (selected) Color.White else p.muted, fontSize = 18.sp, maxLines = 1)
+        Spacer(Modifier.height(5.dp))
+        Box(
+            Modifier.height(3.dp).width(if (selected) 22.dp else 0.dp)
+                .clip(RoundedCornerShape(50)).background(p.accent)
+        )
     }
 }
 
@@ -314,62 +342,67 @@ fun MiniPlayer() {
     val repeat by Graph.player.repeatMode.collectAsState()
     val track = remember(all, currentId) { all.firstOrNull { it.id == currentId } } ?: return
 
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
+            .shadow(14.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black, spotColor = Color.Black)
+            .clip(RoundedCornerShape(24.dp)).background(p.player)
+            .clickable { ui.openPlayer() }
+    ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(26.dp)).background(p.player)
-            .clickable { ui.openPlayer() }.padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.padding(start = 10.dp, end = 8.dp, top = 9.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TrackArt(track, Modifier.size(58.dp), corner = 14.dp)
-        Spacer(Modifier.width(14.dp))
+        TrackArt(track, Modifier.size(48.dp), corner = 12.dp)
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                track.title, color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Medium,
+                track.title, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             Text(
                 track.artist.ifBlank { tr("Artista desconocido", "Unknown artist") },
-                color = p.muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                color = p.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
         Box(
-            Modifier.size(44.dp).clip(CircleShape).clickable { Graph.player.cycleRepeat() },
+            Modifier.size(38.dp).clip(CircleShape).clickable { Graph.player.cycleRepeat() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 if (repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                 null,
                 tint = if (repeat == Player.REPEAT_MODE_OFF) p.muted else p.accent,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
         Box(
-            Modifier.size(42.dp).clip(CircleShape).clickable { Graph.player.previous() },
+            Modifier.size(38.dp).clip(CircleShape).clickable { Graph.player.previous() },
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Rounded.FastRewind, null, tint = p.text, modifier = Modifier.size(30.dp))
+            Icon(Icons.Rounded.FastRewind, null, tint = p.text, modifier = Modifier.size(26.dp))
         }
         Box(
-            Modifier.size(58.dp).clip(CircleShape).clickable { Graph.player.toggle() },
+            Modifier.size(46.dp).clip(CircleShape).background(p.accent).clickable { Graph.player.toggle() },
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator(
-                progress = { if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f },
-                modifier = Modifier.fillMaxSize(),
-                color = p.text,
-                trackColor = p.muted.copy(alpha = 0.35f),
-                strokeWidth = 3.dp
-            )
             Icon(
                 if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                null, tint = p.text, modifier = Modifier.size(32.dp)
+                null, tint = Color.White, modifier = Modifier.size(28.dp)
             )
         }
         Box(
-            Modifier.size(42.dp).clip(CircleShape).clickable { Graph.player.next() },
+            Modifier.size(38.dp).clip(CircleShape).clickable { Graph.player.next() },
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Rounded.FastForward, null, tint = p.text, modifier = Modifier.size(30.dp))
+            Icon(Icons.Rounded.FastForward, null, tint = p.text, modifier = Modifier.size(26.dp))
         }
+    }
+    // Línea de progreso fina al borde inferior
+    Box(Modifier.fillMaxWidth().height(2.dp).background(p.muted.copy(alpha = 0.2f))) {
+        Box(
+            Modifier.fillMaxWidth(if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f)
+                .fillMaxHeight().background(p.accent)
+        )
+    }
     }
 }

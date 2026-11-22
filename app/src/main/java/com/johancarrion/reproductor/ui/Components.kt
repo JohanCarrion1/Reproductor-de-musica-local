@@ -313,15 +313,18 @@ fun TrackRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (current) p.accent.copy(alpha = 0.12f) else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 7.dp),
+            .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box {
-            TrackArt(track, Modifier.size(56.dp), corner = 14.dp)
+            TrackArt(track, Modifier.size(54.dp), corner = 13.dp)
             if (current) {
                 Box(
-                    Modifier.matchParentSize().clip(RoundedCornerShape(14.dp))
+                    Modifier.matchParentSize().clip(RoundedCornerShape(13.dp))
                         .background(Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -334,14 +337,16 @@ fun TrackRow(
             Text(
                 track.title,
                 color = if (current) p.accent else p.text,
-                fontSize = 17.sp,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            Spacer(Modifier.height(2.dp))
             Text(
                 subtitleOf(track),
                 color = p.muted,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
