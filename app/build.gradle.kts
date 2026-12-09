@@ -11,13 +11,15 @@ val appVersionCode: Int = appVersionName.split(".").map { it.toInt() }.let { (a,
     a * 10000 + b * 100 + c
 }
 
-// Firma: misma clave en todas las versiones para que Android las instale como actualización.
-// La clave vive en keystore/reproductor.jks (se puede sobrescribir con KEYSTORE_PATH / KEYSTORE_PASSWORD).
-val keystorePath: String =
-    System.getenv("KEYSTORE_PATH") ?: rootProject.file("keystore/reproductor.jks").absolutePath
-val keystorePassword: String =
-    System.getenv("KEYSTORE_PASSWORD") ?: "d5f6281e72ce3af034ef1168"
-val hasReleaseKey = File(keystorePath).exists()
+val keystorePath = providers.environmentVariable("KEYSTORE_PATH").orNull
+val keystorePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull
+val releaseKeystore = keystorePath?.takeIf { it.isNotBlank() }?.let(rootProject::file)
+
+if (keystorePath != null || keystorePassword != null) {
+    require(releaseKeystore?.isFile == true && !keystorePassword.isNullOrEmpty()) {
+        "Configura KEYSTORE_PATH con el archivo de firma y KEYSTORE_PASSWORD con su contraseña."
+    }
+}
 
 android {
     namespace = "com.johancarrion.reproductor"
@@ -32,9 +34,9 @@ android {
     }
 
     signingConfigs {
-        if (hasReleaseKey) {
+        if (releaseKeystore != null) {
             create("release") {
-                storeFile = File(keystorePath)
+                storeFile = releaseKeystore
                 storePassword = keystorePassword
                 keyAlias = "reproductor"
                 keyPassword = keystorePassword
@@ -45,11 +47,11 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (hasReleaseKey) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.findByName("release")
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
     }
 
