@@ -13,13 +13,25 @@ App nativa de Android (Kotlin + Jetpack Compose + Media3) que reproduce la músi
 
 ## Cómo obtener el APK
 
-No hace falta Android Studio. GitHub Actions compila en cada push a `main`:
+[GitHub Actions](https://github.com/JohanCarrion1/Reproductor-de-musica-local/actions) compila el APK de prueba en cada cambio de `main`. Descarga el ZIP **Reproductor-debug-apk** y abre el APK en Android. La edición de prueba tiene su propio identificador y se instala junto a la versión de uso diario.
 
-1. Ve a la pestaña **Actions** del repo y abre la última ejecución de **Compilar APK**.
-2. Descarga el artefacto **Reproductor-debug-apk** (zip con `Reproductor-debug.apk`).
-3. Instala el APK en el teléfono (hay que permitir instalar apps de orígenes desconocidos).
+## Firmar una versión
 
-Para publicar un release con el APK adjunto, crea un tag que empiece con `v`, por ejemplo `v1.0.0`.
+Crea una clave nueva una sola vez, guárdala fuera del repositorio y conserva una copia protegida:
+
+```sh
+keytool -genkeypair -storetype PKCS12 -keystore reproductor-release.p12 \
+  -alias reproductor -keyalg RSA -keysize 3072 -validity 10000
+```
+
+Para firmar en GitHub Actions, configura estos secretos en **Settings → Secrets and variables → Actions**:
+
+- `ANDROID_KEYSTORE_BASE64` con el contenido de `reproductor-release.p12` en Base64.
+- `ANDROID_KEYSTORE_PASSWORD` con la contraseña del almacén.
+
+Crea una etiqueta que coincida con `appVersionName` en `gradle.properties`. Para esta versión, usa `v1.1.8`. También puedes ejecutar manualmente **Publicar APK firmado** desde `main` para obtener el APK como artefacto antes de crear la etiqueta.
+
+Para una compilación firmada local, exporta `KEYSTORE_PATH` y `KEYSTORE_PASSWORD` antes de ejecutar `./gradlew assembleRelease`. Usa la misma clave nueva para las próximas versiones. Si tienes una compilación firmada con la clave anterior, exporta primero el respaldo JSON desde Ajustes y luego desinstálala para instalar el APK con la nueva firma.
 
 ## Estructura
 
@@ -38,6 +50,3 @@ app/src/main/java/com/johancarrion/reproductor/
 - Permisos: audio y video (`READ_MEDIA_*` en Android 13+, `READ_EXTERNAL_STORAGE` antes) y notificaciones.
 - Requiere Android 8.0 (API 26) o superior.
 - "Eliminado recientemente" mueve las canciones a una papelera propia de la app; el archivo solo se borra del teléfono cuando eliges eliminar definitivamente (Android pide confirmación).
-- El APK sale firmado siempre con la misma clave (`keystore/reproductor.jks`), así cada versión se instala encima de la anterior sin desinstalar.
-- Para sacar una versión nueva solo cambia `appVersionName` en `gradle.properties` (1.1.1 → 1.1.2 → …) y haz push; el `versionCode` se calcula solo y el APK se llama `Reproductor-v<versión>.apk`.
-- La clave está en el repo a propósito para que no haya pasos manuales. Si algún día quieres más seguridad, muévela a secretos de GitHub (cambiar la clave obliga a reinstalar la app una vez).
